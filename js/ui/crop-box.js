@@ -30,18 +30,42 @@ export function initCropBox() {
   document.addEventListener('mousemove', onDocMouseMove);
   document.addEventListener('mouseup', onDocMouseUp);
 
-  bus.on('image:loaded', () => hideCropBox());
+  // Whenever the working image changes — opening a file, or switching between
+  // slice tiles — re-sync the box to the new image instead of leaving it
+  // stranded over the old one.
+  bus.on('image:loaded', () => syncCropBox());
+  bus.on('doc:switched', () => syncCropBox());
 }
 
 function defaultCrop() {
+  // Start at the full image (100%) so entering Crop — e.g. just to rotate —
+  // never trims content unless the user deliberately drags the box in.
+  return { x: 0, y: 0, w: Engine.canvas.width, h: Engine.canvas.height };
+}
+
+/** True if a crop rectangle fits within the current canvas. */
+function cropFits(c) {
+  if (!c || c.w <= 0 || c.h <= 0) return false;
   const w = Engine.canvas.width, h = Engine.canvas.height;
-  const cw = w * 0.8, ch = h * 0.8;
-  return { x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch };
+  return c.x >= -0.5 && c.y >= -0.5 && c.x + c.w <= w + 0.5 && c.y + c.h <= h + 0.5;
 }
 
 export function showCropBox() {
   if (!State.image) return;
-  if (!State.crop) State.crop = defaultCrop();
+  State.crop = defaultCrop();
+  box.style.display = 'block';
+  render();
+}
+
+/**
+ * Reconcile the crop box with the current image — used after the working image
+ * is swapped (new file / slice tile). Keeps a saved-and-still-valid selection,
+ * otherwise selects the whole image; hides the box when Crop isn't the tool.
+ */
+export function syncCropBox() {
+  if (!box) return;
+  if (State.tool !== 'crop' || !State.image) { hideCropBox(); return; }
+  if (!cropFits(State.crop)) State.crop = defaultCrop();
   box.style.display = 'block';
   render();
 }

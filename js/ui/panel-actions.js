@@ -10,7 +10,8 @@ import { Exporter } from '../core/exporter.js';
 import { updateWatermarkOverlay } from '../core/overlays.js';
 import { getOverlayBounds, moveOverlayBy } from '../core/overlay-geometry.js';
 import { copySelectionOrImage } from '../core/clipboard.js';
-import { hideCropBox } from './crop-box.js';
+import { hideCropBox, showCropBox } from './crop-box.js';
+import { refreshSlicePreview } from './slice-preview.js';
 import { openBatchModal } from './batch-modal.js';
 import { toast } from './toast.js';
 import { showModal } from './modal.js';
@@ -78,17 +79,11 @@ export function handleAction(action, panel) {
       break;
 
     case 'rotate-left':
-      State.transform.rotation -= 90;
-      Engine.render();
-      panel.refreshActive();
-      History.push('Rotate -90°');
+      rotate90(-1, panel);
       break;
 
     case 'rotate-right':
-      State.transform.rotation += 90;
-      Engine.render();
-      panel.refreshActive();
-      History.push('Rotate +90°');
+      rotate90(1, panel);
       break;
 
     case 'flip-h':
@@ -164,6 +159,7 @@ export function handleAction(action, panel) {
 
     case 'slice-swap':
       State.export.sliceSwap = !State.export.sliceSwap;
+      refreshSlicePreview();
       panel.refreshActive();
       break;
 
@@ -186,6 +182,64 @@ export function handleAction(action, panel) {
       toast('Metadata will be stripped on next export', 'info');
       break;
   }
+}
+
+/**
+ * Rotate the whole image by a quarter turn, baking it into a new base image
+ * with width/height swapped (portrait ⇄ landscape). Overlays and adjustments
+ * are flattened in — same "commit" behaviour as Crop/Resize. `dir` is +1 for
+ * clockwise (Rotate right), -1 for counter-clockwise. Free-rotate (the slider)
+ * is unaffected and still lives in State.transform.
+ */
+function rotate90(dir, panel) {
+  if (!State.image) return;
+
+  // Don't bake the selection outline into the flattened image.
+  const selected = State.selectedOverlayId;
+  if (selected) { State.selectedOverlayId = null; Engine.renderOverlays(); }
+
+  const w = Engine.canvas.width, h = Engine.canvas.height;
+  const flat = document.createElement('canvas');
+  flat.width = w; flat.height = h;
+  const fctx = flat.getContext('2d');
+  fctx.drawImage(Engine.canvas, 0, 0);
+  fctx.drawImage(Engine.overlay, 0, 0);
+
+  const rot = document.createElement('canvas');
+  rot.width = h;          // dimensions swap on a quarter turn
+  rot.height = w;
+  const rctx = rot.getContext('2d');
+  rctx.translate(rot.width / 2, rot.height / 2);
+  rctx.rotate(dir * Math.PI / 2);
+  rctx.drawImage(flat, -w / 2, -h / 2);
+
+  rot.toBlob((blob) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      State.image = img;
+      State.originalWidth = rot.width;
+      State.originalHeight = rot.height;
+      Engine.setSize(rot.width, rot.height);
+      // The rotation baked in current adjustments/overlays — start clean.
+      State.adjustments = defaultAdjustments();
+      State.enhance = defaultEnhance();
+      State.effects = defaultEffects();
+      State.filter = 'original';
+      State.transform = { rotation: 0, flipH: false, flipV: false };
+      State.overlays = [];
+      State.selectedOverlayId = null;
+      State.crop = null;
+      Engine.render();
+      Engine.fitToScreen();
+      if (State.tool === 'crop') showCropBox();  // re-fit the box to the new size
+      History.push(dir > 0 ? 'Rotate 90° right' : 'Rotate 90° left');
+      toast(`Rotated to ${rot.width}×${rot.height}`, 'success');
+      panel.refreshActive();
+    };
+    img.src = url;
+  });
 }
 
 function applyResize(panel) {

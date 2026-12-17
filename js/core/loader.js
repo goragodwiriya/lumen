@@ -8,6 +8,7 @@ import { Engine } from './engine.js';
 import { History } from './history.js';
 import { bus } from './bus.js';
 import { addImageOverlay } from './overlays.js';
+import { DocumentSet } from './documents.js';
 import { toast } from '../ui/toast.js';
 
 class ImageLoader {
@@ -36,6 +37,9 @@ class ImageLoader {
 
   /** Install a decoded image as the working image and reset edit state. */
   applyImage(img, { name, type, size }) {
+    // Opening a fresh image ends any slice-editing session; guard unsaved tiles.
+    if (DocumentSet.isActive && !DocumentSet.close({ force: false })) return;
+
     State.image = img;
     State.imageName = name;
     State.imageType = type;

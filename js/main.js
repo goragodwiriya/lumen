@@ -16,6 +16,8 @@ import { initDragDrop, initPaste } from './ui/dragdrop.js';
 import { initCropBox } from './ui/crop-box.js';
 import { initWatermarkUpload } from './ui/watermark-upload.js';
 import { initRulers } from './ui/rulers.js';
+import { initFilmstrip } from './ui/filmstrip.js';
+import { initSlicePreview } from './ui/slice-preview.js';
 
 initModal();
 initToolbar();
@@ -27,6 +29,8 @@ initPaste();
 initCropBox();
 initWatermarkUpload();
 initRulers();
+initFilmstrip();
+initSlicePreview();
 
 selectTool('select');
 

@@ -31,6 +31,29 @@ export function defaultEffects() {
   return { motion: 0, pixelate: 0, mosaic: 0, vignette: 0, glow: 0, shadow: 0 };
 }
 
+export function defaultBackground() {
+  return {
+    type: 'transparent',
+    color: '#ffffff',
+    gradientStart: '#ff6b35',
+    gradientEnd: '#4ecdc4',
+    blur: 12,
+    padding: 12
+  };
+}
+
+export function defaultWatermark() {
+  return {
+    type: 'text',
+    text: '© Lumen',
+    image: null,
+    position: 'br',
+    opacity: 50,
+    scale: 100,
+    rotation: 0
+  };
+}
+
 export const State = {
   image: null,           // HTMLImageElement
   imageName: 'untitled',
@@ -85,31 +108,17 @@ export const State = {
   textOpacity: 100,
   textRotation: 0,
 
-  watermark: {
-    type: 'text',
-    text: '© Lumen',
-    image: null,
-    position: 'br',
-    opacity: 50,
-    scale: 100,
-    rotation: 0
-  },
+  watermark: defaultWatermark(),
 
-  background: {
-    type: 'transparent',
-    color: '#ffffff',
-    gradientStart: '#ff6b35',
-    gradientEnd: '#4ecdc4',
-    blur: 12,
-    padding: 12
-  },
+  background: defaultBackground(),
 
   export: {
     format: 'png',
     quality: 90,
     scale: 100,
     filename: 'lumen-export',
-    sliceSwap: false
+    sliceSwap: false,
+    sliceCount: null        // currently-previewed slice layout (2/4/6/8) or null
   },
 
   history: [],

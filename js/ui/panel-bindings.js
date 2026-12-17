@@ -24,6 +24,8 @@ import { handleAction } from './panel-actions.js';
 import { setCropAspect } from './crop-box.js';
 import { hasPlugin, runPlugin } from '../core/plugin-runner.js';
 import { sliceAndDownload } from '../core/slicer.js';
+import { DocumentSet } from '../core/documents.js';
+import { showSlicePreview, hideSlicePreview } from './slice-preview.js';
 import { ensureGoogleFont } from '../core/font-loader.js';
 
 export function bindPanelControls(panel) {
@@ -309,8 +311,26 @@ function bindExportControls(root, panel) {
   const en = $('#exportName');
   if (en) en.oninput = () => State.export.filename = en.value;
 
+  // Selecting a layout only previews the cut lines; Edit/Export commit it.
   root.querySelectorAll('[data-slice]').forEach(b => {
-    b.onclick = () => sliceAndDownload(parseInt(b.dataset.slice));
+    b.onclick = () => {
+      State.export.sliceCount = parseInt(b.dataset.slice);
+      showSlicePreview(State.export.sliceCount, State.export.sliceSwap);
+      panel.refreshActive();
+    };
+  });
+
+  root.querySelectorAll('[data-slice-action]').forEach(b => {
+    b.onclick = () => {
+      const n = State.export.sliceCount;
+      if (!n) return;
+      if (b.dataset.sliceAction === 'edit') {
+        hideSlicePreview();
+        DocumentSet.sliceToEdit(n);
+      } else {
+        sliceAndDownload(n);
+      }
+    };
   });
 }
 

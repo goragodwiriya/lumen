@@ -6,20 +6,30 @@ import { Loader } from '../core/loader.js';
 import { handleImagePaste } from './paste.js';
 
 export function initDragDrop() {
-  const area = $('#canvasArea');
   const overlay = $('#dropOverlay');
+  const hasFiles = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
 
-  area.addEventListener('dragover', (e) => {
+  // Listen at the window level so a file dropped anywhere over the app opens
+  // in the editor — and, crucially, so the browser never navigates away to
+  // display the raw image when a drop lands outside the canvas.
+  window.addEventListener('dragover', (e) => {
+    if (!hasFiles(e)) return;
     e.preventDefault();
     overlay.classList.add('active');
   });
-  area.addEventListener('dragleave', (e) => {
-    if (e.target === area) overlay.classList.remove('active');
+  window.addEventListener('dragleave', (e) => {
+    // relatedTarget is null only when the pointer actually leaves the window.
+    if (e.relatedTarget === null) overlay.classList.remove('active');
   });
-  area.addEventListener('drop', (e) => {
+  window.addEventListener('drop', (e) => {
+    // On drop the file list is readable directly; don't rely on `types`.
+    const images = e.dataTransfer
+      ? Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'))
+      : [];
+    if (!images.length) return;
     e.preventDefault();
     overlay.classList.remove('active');
-    Array.from(e.dataTransfer.files).forEach(f => Loader.loadFile(f));
+    images.forEach(f => Loader.loadFile(f));
   });
 }
 

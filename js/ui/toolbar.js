@@ -6,6 +6,7 @@ import { TOOLS } from '../config/tools.js';
 import { State } from '../core/state.js';
 import { Panel } from './panel-controller.js';
 import { showCropBox, hideCropBox } from './crop-box.js';
+import { refreshSlicePreview, hideSlicePreview } from './slice-preview.js';
 
 export function initToolbar() {
   const tb = $('#leftToolbar');
@@ -31,6 +32,8 @@ export function selectTool(id) {
   Panel.render(id);
 
   if (id === 'crop') showCropBox(); else hideCropBox();
+  // Slice preview lives only in the Export tool.
+  if (id === 'export') refreshSlicePreview(); else hideSlicePreview();
 
   // On mobile, slide the panel up
   if (window.innerWidth <= 768) {

@@ -49,13 +49,19 @@ export function renderExport() {
           Swap
         </button>
       </div>
-      <p style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">Split the image into equal parts, downloaded together as a .zip.</p>
+      <p style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">Pick a layout to preview the cut lines on your image, then Edit the pieces or Export them as a .zip.</p>
       <div class="aspect-grid" style="grid-template-columns:repeat(4,1fr);">
         ${[2, 4, 6, 8].map(n => {
           const { cols, rows } = gridForCount(n, State.export.sliceSwap);
-          return `<button class="aspect-btn" data-slice="${n}" title="${cols}×${rows} grid">${n}<div style="font-size:9px;color:var(--text-muted);">${cols}×${rows}</div></button>`;
+          return `<button class="aspect-btn ${State.export.sliceCount === n ? 'active' : ''}" data-slice="${n}" title="${cols}×${rows} grid">${n}<div style="font-size:9px;color:var(--text-muted);">${cols}×${rows}</div></button>`;
         }).join('')}
       </div>
+      ${State.export.sliceCount ? `
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn" data-slice-action="edit">Edit Slices</button>
+          <button class="btn primary" data-slice-action="export">Export .zip</button>
+        </div>` : `
+        <p style="font-size:11px;color:var(--text-dim);margin-top:8px;text-align:center;">Select a layout above to continue.</p>`}
     </div>
     <div class="panel-section">
       <div class="section-label">Batch Process</div>
